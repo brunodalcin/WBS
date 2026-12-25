@@ -1,7 +1,7 @@
 # From Delphi 5 to Delphi 13
 
 WBS ran internet cafés in Indonesia in 2001. This branch builds and runs in Delphi 13. The code of 2001 is untouched on
-[`main`](https://github.com/brunodalcin/WBS/tree/main), and the original project is [syuaip/WBS](https://github.com/syuaip/WBS).
+[`master`](https://github.com/brunodalcin/WBS/tree/master), and the original project is [syuaip/WBS](https://github.com/syuaip/WBS).
 
 ![The server after a session of one minute](docs/images/server.png)
 
