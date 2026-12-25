@@ -25,10 +25,19 @@ var
 
 implementation
 
+uses main;
+
 {$R *.DFM}
 
 procedure TfrmHideMe.FormCreate(Sender: TObject);
 begin
+   If vDemo then begin   { a common window, which can be closed }
+     FormStyle := fsNormal;
+     WindowState := wsNormal;
+     BorderStyle := bsSingle;
+     BorderIcons := [biSystemMenu];
+     Exit;
+   end;
    Left := 0;
    Top := 0;
    Width := Screen.Width;
@@ -38,6 +47,7 @@ end;
 
 procedure TfrmHideMe.FormActivate(Sender: TObject);
 begin
+   If vDemo then Exit;
    Left := 0;
    Top := 0;
    Width := Screen.Width;
@@ -46,6 +56,7 @@ end;
 
 procedure TfrmHideMe.FormResize(Sender: TObject);
 begin
+   If vDemo then Exit;
    Left := 0;
    Top := 0;
    Width := Screen.Width;
@@ -54,6 +65,7 @@ end;
 
 procedure TfrmHideMe.FormShow(Sender: TObject);
 begin
+   If vDemo then Exit;
    Left := 0;
    Top := 0;
    Width := Screen.Width;
