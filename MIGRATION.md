@@ -19,6 +19,13 @@ We also ran the real programs through a whole session: the operator logs in and 
 client, gets a message with accents, is billed for a minute and leaves. The session is stored correctly in the database.
 This worked with the client in Win32 and in Win64.
 
+Also tried in the real programs, on a clean copy of this branch:
+
+- Two clients at once, a member and a guest, each with the right price. One was closed from the server, and both sessions were stored.
+- Add, edit and delete in the screens of users, computers, prices and members. Each touches only its own record.
+- Wrong passwords, a disabled operator, and SQL typed as a password: all refused.
+- The generator makes a serial number that its own test accepts, and refuses it when one letter changes.
+
 ## What broke, and what we did
 
 | Problem | Correction |
@@ -75,7 +82,8 @@ bin\Win32\DbTest.exe WSERVA1.MDB
 
 - We had no Delphi 5, so the old programs were never run. The comparison covers only the routines above.
 - The server builds for Win64 but was tested only in Win32: Windows has no 64-bit driver for `.mdb` files.
-- Not tried: two or more clients, two PCs, the real lock of the client, and the window of the serial generator.
+- Not tried: two PCs (both clients ran on one), and anything that `/demo` turns off, such as the real lock of the client and the check
+  of the serial number when the server starts.
 - Claude Code wrote the migration and also the checks, which is weaker than checks from someone else.
 - [delphi-migration-helper](https://github.com/brunodalcin/delphi-migration-helper) found the risky lines and built the first versions in
   Delphi. It missed one line, the scrambling in `Encrypt`. It does not migrate the BDE: that part was done apart from it.
