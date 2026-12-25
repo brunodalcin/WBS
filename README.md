@@ -1,5 +1,7 @@
 # WBS — Warnet Billing System
 
+> **This fork builds and runs in Delphi 13.** See [what broke and how it was migrated](MIGRATION.md).
+
 > A client/server **internet-café (warnet) billing system** for Windows, written in
 > **Delphi** around 2001. A central operator console meters time and cost for up to **20
 > client PCs** over TCP/IP, locks down each workstation, syncs their clocks, and writes every
