@@ -1,0 +1,84 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <ProjectGuid>{5B0C6C1E-7B0E-4B53-9A55-0D1E5B9F2001}</ProjectGuid>
+    </PropertyGroup>
+    <ItemGroup>
+        <Projects Include="Client\wClient.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="Server\wServer.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="SerialGenerator\SSNG20.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="tests\WireTest.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="tests\DbTest.dproj">
+            <Dependencies/>
+        </Projects>
+    </ItemGroup>
+    <ProjectExtensions>
+        <Borland.Personality>Default.Personality.12</Borland.Personality>
+        <Borland.ProjectType/>
+        <BorlandProject>
+            <Default.Personality/>
+        </BorlandProject>
+    </ProjectExtensions>
+    <Target Name="wClient">
+        <MSBuild Projects="Client\wClient.dproj"/>
+    </Target>
+    <Target Name="wClient:Clean">
+        <MSBuild Projects="Client\wClient.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="wClient:Make">
+        <MSBuild Projects="Client\wClient.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="wServer">
+        <MSBuild Projects="Server\wServer.dproj"/>
+    </Target>
+    <Target Name="wServer:Clean">
+        <MSBuild Projects="Server\wServer.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="wServer:Make">
+        <MSBuild Projects="Server\wServer.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="SSNG20">
+        <MSBuild Projects="SerialGenerator\SSNG20.dproj"/>
+    </Target>
+    <Target Name="SSNG20:Clean">
+        <MSBuild Projects="SerialGenerator\SSNG20.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="SSNG20:Make">
+        <MSBuild Projects="SerialGenerator\SSNG20.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="WireTest">
+        <MSBuild Projects="tests\WireTest.dproj"/>
+    </Target>
+    <Target Name="WireTest:Clean">
+        <MSBuild Projects="tests\WireTest.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="WireTest:Make">
+        <MSBuild Projects="tests\WireTest.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="DbTest">
+        <MSBuild Projects="tests\DbTest.dproj"/>
+    </Target>
+    <Target Name="DbTest:Clean">
+        <MSBuild Projects="tests\DbTest.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="DbTest:Make">
+        <MSBuild Projects="tests\DbTest.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="Build">
+        <CallTarget Targets="wClient;wServer;SSNG20;WireTest;DbTest"/>
+    </Target>
+    <Target Name="Clean">
+        <CallTarget Targets="wClient:Clean;wServer:Clean;SSNG20:Clean;WireTest:Clean;DbTest:Clean"/>
+    </Target>
+    <Target Name="Make">
+        <CallTarget Targets="wClient:Make;wServer:Make;SSNG20:Make;WireTest:Make;DbTest:Make"/>
+    </Target>
+    <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
+</Project>

@@ -17,7 +17,7 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  Menus, StdCtrls, Buttons, ScktComp, ExtCtrls, ComCtrls, WinProcs,
+  Menus, StdCtrls, Buttons, ScktComp, ExtCtrls, ComCtrls,
   Registry, ShellAPI;
 
 type
@@ -130,6 +130,7 @@ var
   wClientForm: TwClientForm;
   Server, ClientAddress: String;
   vExperimental,
+  vDemo,
   ShallDie,
   bCounting : Boolean;
   bMinutes : Longint;
@@ -142,7 +143,7 @@ var
 
 implementation
 
-uses hideme;
+uses wcrypt, hideme;
 
 {$R *.DFM}
 
@@ -167,7 +168,7 @@ procedure SetExplorer;
 var
   Reg: TRegistry;
 begin
-  If vExperimental then Exit;
+  If vExperimental or vDemo then Exit;
   Reg := TRegistry.Create;
   try
     Reg.RootKey := HKEY_CURRENT_USER;
@@ -198,7 +199,7 @@ procedure WriteRegistryString(Sectionz, Keyz, Valuez : String);
 var
   Reg: TRegistry;
 begin
-  If vExperimental then Exit;
+  If vExperimental or vDemo then Exit;
   Reg := TRegistry.Create;
   try
     Reg.RootKey := HKEY_CURRENT_USER;
@@ -214,7 +215,7 @@ procedure WriteRegistryInteger(Sectionz, Keyz : String; Valuez : Integer);
 var
   Reg: TRegistry;
 begin
-  If vExperimental then Exit;
+  If vExperimental or vDemo then Exit;
   Reg := TRegistry.Create;
   try
     Reg.RootKey := HKEY_CURRENT_USER;
@@ -292,13 +293,14 @@ var
   S: string[11];
 begin
   Str(I, S);
-  MakeItAString:= S;
+  MakeItAString:= String(S);
 end;
 
 procedure ShowDesktopIcons;
 var
   hDesktop : THandle;
 begin
+   If vDemo then Exit;
    hDesktop := FindWindow('Progman', nil);
    ShowWindow(hDesktop, 1);
 end;
@@ -307,6 +309,7 @@ procedure HideDesktopIcons;
 var
   hDesktop : THandle;
 begin
+   If vDemo then Exit;
    hDesktop := FindWindow('Progman', nil);
    ShowWindow(hDesktop, 0);
 end;
@@ -336,26 +339,8 @@ begin
      Limit := Barrier;
 end;
 
-function Encrypt(St : String) : String;
-var XiS : Integer; StZ : String;
-begin
-  If Length(St)> 0 then For XiS := 1 to Length(St) do begin
-      St[XiS] := Chr((Ord(St[XiS]) - 17) XOR $25);
-  end;
-  Encrypt := St;
-end;
-
-function Decrypt(St : String) : String;
-var XiS : integer; StZ : String;
-begin
-  If Length(St)> 0 then For XiS := 1 to Length(St) do begin
-    St[XiS] := Chr((Ord(St[XiS]) XOR $25) + 17);
-  end;
-  Decrypt := St;
-end;
-
 procedure TwClientForm.SafeSend(St : String);
-var XiS : Integer; SendOk : Boolean; St2 : String;
+var XiS : Integer; SendOk : Boolean; St2 : AnsiString;
 begin
    XiS := 0;
    St2 := Encrypt(St);
@@ -377,6 +362,7 @@ end;
 procedure TwClientForm.Hide_Taskbar;
 var WindowHandle:  hWnd;
 begin
+    If vDemo then Exit;
     WindowHandle := FindWindow('Shell_TrayWnd', '');
     IF WindowHandle <> 0 THEN
        Begin
@@ -389,6 +375,7 @@ end;
 procedure TwClientForm.Show_Taskbar;
 var WindowHandle:  hWnd;
 begin
+    If vDemo then Exit;
     WindowHandle := FindWindow('Shell_TrayWnd', '');
     IF WindowHandle <> 0 THEN
        Begin
@@ -528,10 +515,14 @@ begin
 
   // TEST
   vExperimental := False;
+  { For trying WBS at home: the PC is not locked, shut down or changed in any way. }
+  vDemo := FindCmdLineSwitch('demo');
 
   if ClientSocket.Active then ClientSocket.Active := False;
 
-  Server := Trim(ReadRegistryString('Internet Settings','wServer'));
+  if NOT FindCmdLineSwitch('server', Server) then
+    if vDemo then Server := '127.0.0.1'
+    else Server := Trim(ReadRegistryString('Internet Settings','wServer'));
   if Length(Server) = 0 then Begin
        InputQuery('Billing Server Address', 'IP Address:', Server);
        if Length(Server) > 0 then
@@ -542,7 +533,7 @@ begin
   if vExperimental then Server := 'LOCALHOST';
 
   vSearchURL := Trim(ReadRegistryString('Internet Settings','wSearchURL'));
-  if Length(vSearchURL) = 0 then Begin
+  if (Length(vSearchURL) = 0) and NOT vDemo then Begin
        InputQuery('Default Search URL', 'Ex. http://www.yahoo.com', vSearchURL);
        if Length(vSearchURL) > 0 then
           WriteRegistryString('Internet Settings','wSearchURL',vSearchURL)
@@ -550,7 +541,7 @@ begin
      End;
 
   vHomeURL := Trim(ReadRegistryString('Internet Settings','wHomeURL'));
-  if Length(vHomeURL) = 0 then Begin
+  if (Length(vHomeURL) = 0) and NOT vDemo then Begin
        InputQuery('Default Home URL', 'Ex. http://mail.yahoo.com', vHomeURL);
        if Length(vHomeURL) > 0 then
           WriteRegistryString('Internet Settings','wHomeURL',vHomeURL)
@@ -759,7 +750,7 @@ end;
 procedure TwClientForm.Process_SHUTDOWN(ClientID : String);
 begin
   ShallDie := True;
-  if not ExitWindowsEx(EWX_Shutdown, 0) then
+  if vDemo or not ExitWindowsEx(EWX_Shutdown, 0) then
      Begin
         If btnDisconnect.Enabled then begin
           Application.Restore;
@@ -778,7 +769,7 @@ end;
 procedure TwClientForm.Process_REBOOT(ClientID : String);
 begin
   ShallDie := True;
-  if not ExitWindowsEx(EWX_Reboot, 0) then
+  if vDemo or not ExitWindowsEx(EWX_Reboot, 0) then
      Begin
         If btnDisconnect.Enabled then begin
           Application.Restore;
@@ -807,12 +798,13 @@ Var
     C : Array[0..127] of Char;
     S : String;
   Begin
+    If vDemo then Exit(True);
     Tray := FindWindow('Shell_TrayWnd', NIL);
     HideStartButton := (Tray <> 0);
     Child := GetWindow(Tray, GW_CHILD);
     While Child <> 0
           do Begin
-               If GetClassName(Child, C, SizeOf(C)) > 0
+               If GetClassName(Child, C, Length(C)) > 0
                   Then Begin
                          S := StrPAS(C);
                          If UpperCase(S) = 'BUTTON'
@@ -888,7 +880,7 @@ end;
 
 procedure TwClientForm.Process_TIME(NowStr : String);
 begin
-   If SetDateTime(StrToDateTime(NowStr)) then
+   If vDemo or SetDateTime(StrToDateTime(NowStr)) then
       SafeSend('/TIME SYNCED/')
    else
       SafeSend('/ERROR:PT2/');
@@ -919,7 +911,7 @@ procedure TwClientForm.Process_CLOSEACCESS(ClientID : String);
 var result : integer;
 begin
   result := 0;
-  SystemParametersInfo(SPI_SCREENSAVERRUNNING, 1, @result, 0);
+  If NOT vDemo then SystemParametersInfo(SPI_SCREENSAVERRUNNING, 1, @result, 0);
   SafeSend('/KEY CLOSE/');
 End;
 
@@ -927,7 +919,7 @@ procedure TwClientForm.Process_OPENACCESS(ClientID : String);
 var result : integer;
 begin
   result := 0;
-  SystemParametersInfo(SPI_SCREENSAVERRUNNING, 0, @result, 0);
+  If NOT vDemo then SystemParametersInfo(SPI_SCREENSAVERRUNNING, 0, @result, 0);
   SafeSend('/KEY OPEN/');
 end;
 
@@ -1019,7 +1011,7 @@ procedure TwClientForm.ServerSocketClientRead(Sender: TObject;
   Socket: TCustomWinSocket);
 begin
   try
-    Memo2.Lines.Add(Socket.ReceiveText);
+    Memo2.Lines.Add(String(Socket.ReceiveText));
   except
     ;
   end;
@@ -1144,7 +1136,7 @@ end;
 
 procedure TwClientForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
-   If NOT ShallDie then begin
+   If NOT ShallDie and NOT vDemo then begin
       If NOT edtUserName.Enabled then Application.Minimize;
       CanClose := False;
    End
@@ -1207,6 +1199,11 @@ end;
 
 procedure TwClientForm.FormShow(Sender: TObject);
 begin
+   If vDemo then begin
+     BorderStyle := bsSingle;
+     BorderIcons := [biSystemMenu];
+     Exit;
+   end;
    wClientForm.Width  := Screen.Width;
    wClientForm.Height := Screen.Height;
 

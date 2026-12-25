@@ -1,0 +1,9 @@
+bin/
+dcu/
+__history/
+__recovery/
+*.local
+*.identcache
+*.dsk
+*.err
+*.stat

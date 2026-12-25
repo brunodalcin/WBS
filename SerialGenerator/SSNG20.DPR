@@ -2,6 +2,7 @@ program ssng20;
 
 uses
   Forms,
+  wcrypt in '..\Shared\wcrypt.pas',
   ssng1 in 'ssng1.pas' {frmSSNG};
 
 {$R *.RES}

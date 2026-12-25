@@ -162,9 +162,8 @@ object frmCost: TfrmCost
     TabOrder = 5
     OnClick = btnRefreshClick
   end
-  object tblCost: TTable
-    AutoRefresh = True
-    DatabaseName = 'wdb_s_cost'
+  object tblCost: TFDTable
+    Connection = dbCost
     IndexFieldNames = 'ID'
     TableName = 'MS_COST'
     Left = 368
@@ -175,12 +174,9 @@ object frmCost: TfrmCost
     Left = 384
     Top = 128
   end
-  object dbCost: TDatabase
-    AliasName = 'wServer'
-    Connected = True
-    DatabaseName = 'wdb_s_cost'
+  object dbCost: TFDConnection
+    ConnectionDefName = 'wServer'
     LoginPrompt = False
-    SessionName = 'Default'
     Left = 392
     Top = 152
   end

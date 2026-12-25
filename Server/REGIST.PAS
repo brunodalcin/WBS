@@ -4,7 +4,7 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  StdCtrls, ShellAPI, Db, DBTables;
+  StdCtrls, ShellAPI, Db, FireDAC.Comp.Client;
 
 type
   TfrmRegister = class(TForm)
@@ -18,8 +18,8 @@ type
     btnRegister: TButton;
     btnClose: TButton;
     btnGetSN: TButton;
-    dbSetup: TDatabase;
-    tblSetup: TTable;
+    dbSetup: TFDConnection;
+    tblSetup: TFDTable;
     dsSetup: TDataSource;
     procedure btnCloseClick(Sender: TObject);
     procedure btnGetSNClick(Sender: TObject);

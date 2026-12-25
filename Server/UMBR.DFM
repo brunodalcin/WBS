@@ -170,9 +170,8 @@ object frmMember: TfrmMember
     TabOrder = 5
     OnClick = btnRefreshClick
   end
-  object tblMember: TTable
-    AutoRefresh = True
-    DatabaseName = 'wdb_s_mbr'
+  object tblMember: TFDTable
+    Connection = dbMember
     IndexFieldNames = 'ID'
     TableName = 'MS_MEMBER'
     Left = 368
@@ -183,11 +182,9 @@ object frmMember: TfrmMember
     Left = 384
     Top = 128
   end
-  object dbMember: TDatabase
-    AliasName = 'wServer'
-    DatabaseName = 'wdb_s_mbr'
+  object dbMember: TFDConnection
+    ConnectionDefName = 'wServer'
     LoginPrompt = False
-    SessionName = 'Default'
     Left = 392
     Top = 152
   end

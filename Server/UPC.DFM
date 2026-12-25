@@ -149,9 +149,8 @@ object frmPC: TfrmPC
     TabOrder = 5
     OnClick = btnRefreshClick
   end
-  object tblPC: TTable
-    AutoRefresh = True
-    DatabaseName = 'wdb_s_pc'
+  object tblPC: TFDTable
+    Connection = dbPC
     IndexFieldNames = 'ID'
     TableName = 'MS_COMPUTER'
     Left = 368
@@ -162,11 +161,9 @@ object frmPC: TfrmPC
     Left = 384
     Top = 128
   end
-  object dbPC: TDatabase
-    AliasName = 'wServer'
-    DatabaseName = 'wdb_s_pc'
+  object dbPC: TFDConnection
+    ConnectionDefName = 'wServer'
     LoginPrompt = False
-    SessionName = 'Default'
     Left = 392
     Top = 152
   end

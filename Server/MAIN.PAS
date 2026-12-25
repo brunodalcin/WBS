@@ -29,7 +29,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   Menus, StdCtrls, Buttons, ScktComp, ExtCtrls, ComCtrls, Registry,
-  Mask, Db, DBTables, FileCtrl, ShellAPI, Grids, DBGrids;
+  Mask, Db, FireDAC.Comp.Client, FireDAC.Stan.Error, FireDAC.VCLUI.Wait, FileCtrl, ShellAPI, Grids, DBGrids;
 
 type
   TwServerForm = class(TForm)
@@ -290,8 +290,8 @@ type
     mnuComputer: TMenuItem;
     mnuDailyRecapitulation: TMenuItem;
     mnuCost: TMenuItem;
-    Database1: TDatabase;
-    Query1: TQuery;
+    Database1: TFDConnection;
+    Query1: TFDQuery;
     DataSource1: TDataSource;
     Label74: TLabel;
     lblPrint: TLabel;
@@ -311,8 +311,8 @@ type
     Shutdown1: TMenuItem;
     Broadcast1: TMenuItem;
     SetHome1: TMenuItem;
-    dbX: TDatabase;
-    tblX: TTable;
+    dbX: TFDConnection;
+    tblX: TFDTable;
     DataSource2: TDataSource;
     N3: TMenuItem;
     N4: TMenuItem;
@@ -574,6 +574,7 @@ var
   vFlagFall : Integer;
   vExpired,
   vExperimental,
+  vDemo,
   bwBroadCast : Boolean;
   vRunningTimes,
   vCompanyName, vSerialNumber, vHDDSerial,
@@ -613,89 +614,16 @@ Const
   MaxCosts   = 200;
 
 Var
-  Clients : Array [1..MaxClients] of tClient;
+  { IPLookup gives MaxClients + 1 for an address that is not in the table. That place now exists: it was the
+    memory of the prices. }
+  Clients : Array [1..MaxClients + 1] of tClient;
   Costs   : Array [1..MaxCosts] of tCost;
 
 implementation
 
-uses quitdlg, uuser, ucost, upc, umbr, about, regist, upwd;
+uses wcrypt, wdatabase, wsession, quitdlg, uuser, ucost, upc, umbr, about, regist, upwd;
 
 {$R *.DFM}
-
-procedure SwapChar(Var St1, St2 : Char);
-var ST : Char;
-begin
-   ST  := St1; St1 := St2; St2 := ST;
-end;
-
-function StringSwap(St : String) : String;
-var XiS : Integer; StZ : String;
-begin
-  StZ := '';
-  If Length(St) > 0 then For XiS := 1 to Length(St) do
-    StZ := StZ + St[Length(St)-XiS+1];
-  XiS := 1;
-  repeat
-      SwapChar(StZ[XiS],StZ[Length(StZ)-XiS+1]);
-      Inc(XiS,4);
-  until XiS > Length(StZ);
-  StringSwap := StZ;
-end;
-
-function SimpleEncrypt(St : String) : String;
-var XiS, CRC : Integer; St2 : String; StA, StB, StC, StD : Char;
-begin
-  // normal encrypt proc
-
-  St := StringSwap(St);
-  If Length(St)> 0 then For XiS := 1 to Length(St) do begin
-      St[XiS] := Chr(Ord(St[XiS]) + 20);
-  end;
-
-  // add 4 char as CRC
-
-  CRC := 0;
-  For XiS := 1 to Length(St) do
-    CRC := CRC+Ord(St[XiS]);
-
-  StA := Chr((CRC MOD 15)+53);
-  StB := Chr((CRC MOD 17)+53);
-  StC := Chr((CRC MOD 21)+53);
-  StD := Chr((CRC MOD 23)+53);
-  St2 := StA+StB+StC+StD;
-
-  SimpleEncrypt := St+St2;
-end;
-
-function SimpleDecrypt(St : String) : String;
-var XiS, CRC : integer; St2 : String; StA, StB, StC, StD : Char;
-begin
-  // check and remove 4 CRC char
-
-  St2 := Copy(St,Length(St)-3,4);
-  St  := Copy(St,1,Length(St)-4);
-
-  CRC := 0;
-  For XiS := 1 to Length(St) do
-    CRC := CRC+Ord(St[XiS]);
-
-  StA := Chr((CRC MOD 15)+53);
-  StB := Chr((CRC MOD 17)+53);
-  StC := Chr((CRC MOD 21)+53);
-  StD := Chr((CRC MOD 23)+53);
-
-  If St2 <> StA+StB+StC+StD then
-    wServerForm.Memo2.Lines.Add('SEVERE: Invalid Serial Number')
-  else
-    begin
-      // go on with the show
-      St := StringSwap(St);
-      If Length(St)> 0 then For XiS := 1 to Length(St) do begin
-        St[XiS] := Chr(Ord(St[XiS]) - 20);
-      end;
-      SimpleDecrypt := St;
-    end;
-end;
 
 function Limit(XiS, Barrier : Integer) : Integer;
 begin
@@ -703,24 +631,6 @@ begin
      Limit := XiS
    else
      Limit := Barrier;
-end;
-
-function Encrypt(St : String) : String;
-var XiS : Integer;
-begin
-  If Length(St)> 0 then For XiS := 1 to Length(St) do begin
-      St[XiS] := Chr((Ord(St[XiS]) - 17) XOR $25);
-  end;
-  Encrypt := St;
-end;
-
-function Decrypt(St : String) : String;
-var XiS : Integer;
-begin
-  If Length(St)> 0 then For XiS := 1 to Length(St) do begin
-    St[XiS] := Chr((Ord(St[XiS]) XOR $25) + 17);
-  end;
-  Decrypt := St;
 end;
 
 procedure TwServerForm.ClientRedraw(ClientNumber : Integer);
@@ -1126,7 +1036,7 @@ var
   S: string[11];
 begin
   Str(I, S);
-  MakeItAString:= S;
+  MakeItAString:= String(S);
 end;
 
 function MakeItAInt(St : String): Longint;
@@ -1160,7 +1070,7 @@ procedure WriteRegistryString(Sectionz, Keyz, Valuez : String);
 var
   Reg: TRegistry;
 begin
-  If vExperimental then Exit;
+  If vExperimental or vDemo then Exit;
   Reg := TRegistry.Create;
   try
     Reg.RootKey := HKEY_CURRENT_USER;
@@ -1258,9 +1168,11 @@ begin
 end;
 
 function SerialCheck(vSN, vCN, vHDD, vDate : String) : Boolean;
-var SZ1, SZ2 : String;
+var SZ1, SZ2, vPlain : String;
 begin
-  vSN := SimpleDecrypt(vSN);
+  If NOT SimpleDecrypt(vSN, vPlain) then
+    wServerForm.Memo2.Lines.Add('SEVERE: Invalid Serial Number');
+  vSN := vPlain;
   SZ1 := Copy(vSN,Length(vSN)-5,6); {Date}
 
   vTglExpire := SZ1;
@@ -1282,11 +1194,12 @@ var
   RunLimit : Integer;
   StartShowNag : Integer;
 begin
+  if vDemo then Exit;
   if vExperimental then RunLimit := 1 else RunLimit := 49;
   if vExperimental then StartShowNag := 1 else StartShowNag := 7;
 
   try
-    if GetVolumeInformation('c:\', Buffer, SizeOf(Buffer), @Tag , a, b, nil, 0) then
+    if GetVolumeInformation('c:\', Buffer, Length(Buffer), @Tag , a, b, nil, 0) then
       begin
          W := Tag;
          vHDDSerial := IntToStr(W);
@@ -1325,15 +1238,9 @@ end;
 procedure TwServerForm.LoadTXs;
 // look ke database... ambil Revenue hari ini
 begin
-   Query1.Close;
-   Query1.SQL.Clear;
-   Query1.SQL.Add('SELECT SUM(AMOUNT) AS SUMAMOUNT FROM TX_INTERNET WHERE TXDATE = #'+DateToStr(Date)+'#');
-
 // to do : buat entry antara jam 00:00 dg 06:00 dimasukkan ke 'kemarin'
 
-   Query1.Prepare;
-   Query1.Open;
-   vRevenue := Query1.FieldByName('SUMAMOUNT').AsInteger;
+   vRevenue := RevenueOf(Query1, Date);
    lblRevenue.Caption := InsertComma(MakeItAString(vRevenue))+',00';
 end;
 
@@ -1469,7 +1376,7 @@ begin
 end;
 
 procedure TwServerForm.SafeSend(ClientConnNumber : Integer; St : String);
-var XiS : Integer; SendOk : Boolean; St2 : String;
+var XiS : Integer; SendOk : Boolean; St2 : AnsiString;
 begin
    XiS := 0;
    St2 := Encrypt(St);
@@ -1515,18 +1422,23 @@ begin
 
   vExpired := False;
   vExperimental := False;
+  { For trying WBS at home: no check of the serial number and nothing written to the registry. }
+  vDemo := FindCmdLineSwitch('demo');
   DBExist := True;
+
+  SetupDatabase(DatabaseFile);
 
     try
       Database1.open;
       Database1.close;
     except
-      on EDBEngineError do DBExist := False;
+      on EFDDBEngineException do DBExist := False;
     end;
 
   If NOT DBExist then begin
-       MessageDlg('ODBC-System DSN entry ''wServer'' can not be found or has been misconfigured.'#13' Please go to Control Panel, and continue with database setup first.', mtError,[mbOk], 0);
+       MessageDlg('Cannot open the database '+DatabaseFile+#13'Put WSERVA1.MDB beside the program, or give its place with /db:FILE', mtError,[mbOk], 0);
        Application.Terminate;
+       Exit;
     end;
 
   DbX.Connected := True;
@@ -1598,7 +1510,7 @@ procedure TwServerForm.ClientSocketRead(Sender: TObject;
   Socket: TCustomWinSocket);
 begin
   try
-    Memo2.Lines.Add('INPUT:'+Socket.ReceiveText);
+    Memo2.Lines.Add('INPUT:'+String(Socket.ReceiveText));
   except
     ;
   end;
@@ -1637,14 +1549,7 @@ begin
 
   // query Membership
 
-  Query1.Close;
-  Query1.SQL.Clear;
-  Query1.SQL.Add('SELECT * FROM MS_MEMBER WHERE USERNAME = '''+vUserName+''' AND PASSWORD = '''+vPassword+'''');
-//  Query1.SQL.Add('SELECT * FROM MS_MEMBER WHERE USERNAME = '''+vUserName+'''');
-  Query1.Prepare;
-  Query1.Open;
-
-  if Query1.RecordCount > 0 then begin
+  if FindLogin(Query1, 'MS_MEMBER', vUserName, vPassword) then begin
      vqUserName   := Trim(UpperCase(Query1.FieldByName('USERNAME').AsString));
      vqPassword   := Trim(UpperCase(Query1.FieldByName('PASSWORD').AsString));
      vMemberType  := Trim(UpperCase(Query1.FieldByName('MEMBERTYPE').AsString));
@@ -1757,7 +1662,7 @@ end;
 
 procedure TwServerForm.Process_LOGOUT(CStr, LogStr : String);
 var XiS, P1, P2 : Integer;
-    vOnlineTime, vOnlineCost, vSQLStatement, vNow : String;
+    vOnlineTime, vOnlineCost, vNow : String;
 begin
   P1 := Pos('[1]',LogStr);
   P2 := Pos('[2]',LogStr);
@@ -1784,22 +1689,10 @@ begin
   // store into TRANSACTION table
   // here
 
-  Query1.Close;
-  Query1.SQL.Clear;
-
   // Next: update TXNO with Invoice number counter from MS_COUNTER
 
-  vSQLStatement := 'INSERT INTO TX_INTERNET (TXNO, TXDATE, TXTIME, TXSTART, TXEND, '+
-    'DURATION, USERNAME, COMPUTERNO, AMOUNT ) VALUES (1, #'+DateToStr(Date)+'#,#'+
-    vNow+'#, #'+Clients[IPLookup(CStr)].MulaiStr+'#, #'+vNow+'#, '+
-    vOnlineTime+', '''+Clients[IPLookup(CStr)].User+''', '+MakeItAString(IPLookup(CStr))+', '+
-    vOnlineCost+')';
-
-//  MessageDlg('geDEBUG! -> '+vSQLStatement,mtInformation,[mbOk],0);
-
-  Query1.SQL.Add(vSQLStatement);
-  Query1.Prepare;
-  Query1.ExecSQL;
+  StoreSession(Query1, Now, Clients[IPLookup(CStr)].MulaiStr, vOnlineTime, Clients[IPLookup(CStr)].User,
+    IPLookup(CStr), vOnlineCost);
 
   vRevenue := vRevenue + MakeItAInt(vOnlineCost);
   lblRevenue.Caption := InsertComma(MakeItAString(vRevenue))+',00';
@@ -2465,15 +2358,7 @@ begin
 
   // Query Login
 
-   Query1.Close;
-   Query1.SQL.Clear;
-
-   Query1.SQL.Add('SELECT * FROM MS_USER WHERE USERNAME = '''+vLoginUserName+''' AND PASSWORD = '''+vLoginPassword+'''');
-
-   Query1.Prepare;
-   Query1.Open;
-
-   if Query1.RecordCount > 0 then begin
+   if FindLogin(Query1, 'MS_USER', vLoginUserName, vLoginPassword) then begin
      vqLoginUserName := Trim(UpperCase(Query1.FieldByName('USERNAME').AsString));
      vqLoginPassword := Trim(UpperCase(Query1.FieldByName('PASSWORD').AsString));
      vqLoginType     := Trim(UpperCase(Query1.FieldByName('GRANT').AsString));

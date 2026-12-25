@@ -148,9 +148,8 @@ object frmUser: TfrmUser
     TabOrder = 5
     OnClick = btnRefreshClick
   end
-  object tblUser: TTable
-    AutoRefresh = True
-    DatabaseName = 'wdb_s_user'
+  object tblUser: TFDTable
+    Connection = dbUser
     IndexFieldNames = 'ID'
     TableName = 'MS_USER'
     Left = 368
@@ -161,11 +160,9 @@ object frmUser: TfrmUser
     Left = 384
     Top = 128
   end
-  object dbUser: TDatabase
-    AliasName = 'wServer'
-    DatabaseName = 'wdb_s_user'
+  object dbUser: TFDConnection
+    ConnectionDefName = 'wServer'
     LoginPrompt = False
-    SessionName = 'Default'
     Left = 392
     Top = 152
   end

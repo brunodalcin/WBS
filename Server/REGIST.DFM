@@ -166,15 +166,13 @@ object frmRegister: TfrmRegister
     TabOrder = 5
     OnClick = btnGetSNClick
   end
-  object dbSetup: TDatabase
-    AliasName = 'wServer'
-    DatabaseName = 'wserver_db_setup'
+  object dbSetup: TFDConnection
+    ConnectionDefName = 'wServer'
     LoginPrompt = False
-    SessionName = 'Default'
     Left = 280
   end
-  object tblSetup: TTable
-    DatabaseName = 'wserver_db_setup'
+  object tblSetup: TFDTable
+    Connection = dbSetup
     TableName = 'MS_SETUP'
     Left = 256
     Top = 16

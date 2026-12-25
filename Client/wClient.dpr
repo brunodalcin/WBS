@@ -8,6 +8,7 @@ program wClient;
 
 uses
   Forms,
+  wcrypt in '..\Shared\wcrypt.pas',
   main in 'main.pas' {wClientForm},
   hideme in 'hideme.pas' {frmHideMe};
 

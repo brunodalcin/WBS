@@ -3245,16 +3245,14 @@ object wServerForm: TwServerForm
     Left = 152
     Top = 24
   end
-  object Database1: TDatabase
-    AliasName = 'wServer'
-    DatabaseName = 'wserver_db'
+  object Database1: TFDConnection
+    ConnectionDefName = 'wServer'
     LoginPrompt = False
-    SessionName = 'Default'
     Left = 24
     Top = 56
   end
-  object Query1: TQuery
-    DatabaseName = 'wserver_db'
+  object Query1: TFDQuery
+    Connection = Database1
     Left = 56
     Top = 56
   end
@@ -3263,16 +3261,14 @@ object wServerForm: TwServerForm
     Left = 88
     Top = 56
   end
-  object dbX: TDatabase
-    AliasName = 'wServer'
-    DatabaseName = 'wserver_db_x'
+  object dbX: TFDConnection
+    ConnectionDefName = 'wServer'
     LoginPrompt = False
-    SessionName = 'Default'
     Left = 120
     Top = 56
   end
-  object tblX: TTable
-    DatabaseName = 'wserver_db_x'
+  object tblX: TFDTable
+    Connection = dbX
     TableName = 'MS_SETUP'
     Left = 152
     Top = 56

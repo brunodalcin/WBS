@@ -41,85 +41,18 @@ var
 
 implementation
 
+uses wcrypt;
+
 {$R *.DFM}
 
-procedure SwapChar(Var St1, St2 : Char);
-var ST : Char;
-begin
-   ST  := St1; St1 := St2; St2 := ST;
-end;
-
-function StringSwap(St : String) : String;
-var XiS : Integer; StZ : String;
-begin
-  StZ := '';
-  If Length(St) > 0 then For XiS := 1 to Length(St) do
-    StZ := StZ + St[Length(St)-XiS+1];
-  XiS := 1;
-  repeat
-      SwapChar(StZ[XiS],StZ[Length(StZ)-XiS+1]);
-      Inc(XiS,4);
-  until XiS > Length(StZ);
-  StringSwap := StZ;
-end;
-
-function SimpleEncrypt(St : String) : String;
-var XiS, CRC : Integer; St2 : String; StA, StB, StC, StD : Char;
-begin
-  St := StringSwap(St);
-  If Length(St)> 0 then For XiS := 1 to Length(St) do begin
-      St[XiS] := Chr(Ord(St[XiS]) + 20);
-  end;
-  // add 4 char as CRC
-
-  CRC := 0;
-  For XiS := 1 to Length(St) do
-    CRC := CRC+Ord(St[XiS]);
-
-  StA := Chr((CRC MOD 15)+53);
-  StB := Chr((CRC MOD 17)+53);
-  StC := Chr((CRC MOD 21)+53);
-  StD := Chr((CRC MOD 23)+53);
-  St2 := StA+StB+StC+StD;
-
-  SimpleEncrypt := St+St2;
-end;
-
-function SimpleDecrypt(St : String) : String;
-var XiS, CRC : integer; St2 : String; StA, StB, StC, StD : Char;
-begin
-  // check and remove 4 CRC char
-  St2 := Copy(St,Length(St)-3,4);
-  St  := Copy(St,1,Length(St)-4);
-
-  CRC := 0;
-  For XiS := 1 to Length(St) do
-    CRC := CRC+Ord(St[XiS]);
-
-  StA := Chr((CRC MOD 15)+53);
-  StB := Chr((CRC MOD 17)+53);
-  StC := Chr((CRC MOD 21)+53);
-  StD := Chr((CRC MOD 23)+53);
-
-  If St2 <> StA+StB+StC+StD then
-    SimpleDecrypt := 'Wrong CRC'
-  else
-    begin
-      St := StringSwap(St);
-      If Length(St)> 0 then For XiS := 1 to Length(St) do begin
-        St[XiS] := Chr(Ord(St[XiS]) - 20);
-      end;
-      SimpleDecrypt := St;
-    end;
-end;
-
 function SerialCheck(vSN, vCN, vHDD, vDate : String) : Boolean;
-var SZ1, SZ2 : String;
+var SZ1, SZ2, vPlain : String;
 begin
     frmSSNG.Memo1.Lines.Add('vDate : '+vDate);
     frmSSNG.Memo1.Lines.Add('Plain vSN : '+vSN);
 
-  vSN := SimpleDecrypt(vSN);
+  If NOT SimpleDecrypt(vSN, vPlain) then vPlain := 'Wrong CRC';
+  vSN := vPlain;
     frmSSNG.Memo1.Lines.Add('Decrypted vSN : '+vSN);
 
   SZ1 := Copy(vSN,Length(vSN)-5,6); {Date}
@@ -138,7 +71,7 @@ var
   W : Dword;
 begin
   try
-    if GetVolumeInformation('c:\', Buffer, SizeOf(Buffer), @Tag , a, b, nil, 0) then
+    if GetVolumeInformation('c:\', Buffer, Length(Buffer), @Tag , a, b, nil, 0) then
       begin
          W := Tag;
          edtHDD.Text := IntToStr(W);

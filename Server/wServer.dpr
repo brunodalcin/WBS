@@ -2,6 +2,9 @@ program wServer;
 
 uses
   Forms,
+  wcrypt in '..\Shared\wcrypt.pas',
+  wdatabase in 'wdatabase.pas',
+  wsession in 'wsession.pas',
   main in 'main.pas' {wServerForm},
   quitdlg in 'quitdlg.pas' {OKRightDlg},
   uuser in 'uuser.pas' {frmUser},

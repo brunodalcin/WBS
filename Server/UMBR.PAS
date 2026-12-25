@@ -4,14 +4,14 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  Grids, DBGrids, Db, DBTables, StdCtrls;
+  Grids, DBGrids, Db, FireDAC.Comp.Client, StdCtrls;
 
 type
   TfrmMember = class(TForm)
     dbgMember: TDBGrid;
-    tblMember: TTable;
+    tblMember: TFDTable;
     dsMember: TDataSource;
-    dbMember: TDatabase;
+    dbMember: TFDConnection;
     btnEdit: TButton;
     btnAdd: TButton;
     btnDelete: TButton;
